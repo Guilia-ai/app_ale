@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Protocollo 30</title>
+    <!-- 
+        PROTOCOLLO 30 - App Interattiva Offline
+        Nessun framework, nessuna dipendenza esterna.
+        Per far funzionare le immagini, assicurarsi che i file (.png)
+        siano posizionati nella cartella root o /public (a seconda server).
+    -->
+    <style>
+        /* ========================
+           CSS INTEGRATO - PROFESSIONAL POLISH THEME
+           ======================== */
+        :root {
+            --bg-dark: #0a0a0a;
+            --bg-card: #151515;
+            --accent: #c4a162;
+            --text-primary: #ffffff;
+            --text-muted: rgba(255,255,255,0.7);
+            --border: rgba(196, 161, 98, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #app {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background-color: var(--bg-dark);
+        }
+
+        /* --- Pagine --- */
+        .page {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 1s ease-in-out, visibility 1s ease-in-out;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1;
+        }
+
+        .page.active {
+            opacity: 1;
+            visibility: visible;
+            z-index: 5;
+        }
+
+        /* Overlay scuro per migliorare la leggibilità del testo */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.85) 100%);
+            z-index: 2;
+        }
+
+        /* Contenitore dei testi e bottoni in overlay */
+        .page-content {
+            position: relative;
+            z-index: 3;
+            padding: 3rem;
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+        }
+
+        /* --- Tipografia --- */
+        p, li {
+            font-family: 'Georgia', serif;
+            font-size: 1.8rem;
+            line-height: 1.5;
+            margin-bottom: 3rem;
+            color: var(--text-primary);
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.8);
+            font-weight: normal;
+        }
+
+        ul {
+            list-style-type: none;
+            margin-bottom: 3rem;
+            padding-left: 0;
+            display: inline-block;
+            text-align: left;
+        }
+
+        li {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        li::before {
+            content: "•";
+            color: var(--accent);
+            margin-right: 0.8rem;
+            font-size: 1.8rem;
+            line-height: 1.5;
+        }
+
+        /* --- Pulsanti --- */
+        .buttons-container {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        button.btn {
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            padding: 1.2rem 2.5rem;
+            font-size: 0.85rem;
+            border-radius: 0;
+            cursor: pointer;
+            transition: background 0.3s, color 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.2rem;
+            font-weight: 600;
+            min-width: 250px;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            outline: none;
+        }
+
+        button.btn:active, button.btn:hover {
+            background: var(--accent);
+            color: var(--bg-dark);
+            transform: none;
+        }
+
+        /* --- Stili specifici per alcune pagine --- */
+        #page-cover {
+            justify-content: flex-end;
+        }
+        #page-cover .page-content {
+            padding-bottom: 4rem;
+        }
+        
+        #page-8 {
+            background-size: contain;
+            background-position: center center;
+            background-repeat: no-repeat;
+            background-color: var(--bg-dark);
+        }
+        #page-8 .overlay {
+            display: none;
+        }
+        #page-8 .page-content {
+            padding: 0 1.5rem;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        #page-8 .buttons-container {
+            margin: 0;
+            width: 100%;
+            max-width: 350px;
+        }
+
+        /* --- Modal / Popup Custom --- */
+        #modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+            padding: 1.5rem;
+        }
+
+        #modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-box {
+            background: var(--bg-card);
+            border: 1px solid var(--accent);
+            padding: 3rem;
+            text-align: center;
+            max-width: 450px;
+            width: 100%;
+            box-shadow: 0 0 40px rgba(0,0,0,1);
+            transform: scale(0.95);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border-radius: 0;
+        }
+
+        #modal-overlay.active .modal-box {
+            transform: scale(1);
+        }
+
+        /* Simula l'H2 "ACCESSO NEGATO" come nel design */
+        .modal-box::before {
+            content: "AVVISO DI SISTEMA";
+            display: block;
+            color: var(--accent);
+            text-transform: uppercase;
+            font-size: 1rem;
+            letter-spacing: 0.2rem;
+            margin-bottom: 1.5rem;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-weight: 600;
+        }
+
+        .modal-text {
+            font-size: 1.2rem;
+            line-height: 1.4;
+            margin-bottom: 2rem;
+            color: #fff;
+            font-weight: normal;
+            font-family: 'Georgia', serif;
+        }
+
+        .modal-btn {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 0.8rem 2rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.2rem;
+            width: 100%;
+            transition: background 0.3s;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            border-radius: 0;
+        }
+
+        .modal-btn:active, .modal-btn:hover {
+            transform: none;
+            background: #a3854d;
+        }
+
+        /* Responsive Mobile */
+        @media (max-width: 768px) {
+            p, li { font-size: 1.4rem; margin-bottom: 2rem; text-shadow: 2px 2px 5px rgba(0,0,0,1); }
+            li::before { font-size: 1.4rem; }
+            .page-content { padding: 2rem 1.5rem; }
+            .buttons-container { flex-direction: column; align-items: center; gap: 1rem; }
+            button.btn { width: 100%; min-width: 0; padding: 1rem; }
+            .modal-box { padding: 2rem 1.5rem; }
+        }
+
+        /* Adattamenti Desktop per centrare e limitare larghezza app */
+        @media (min-width: 768px) {
+            body { display: flex; justify-content: center; align-items: center; background: #000; }
+            #app { max-width: 450px; height: 90vh; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 0 50px rgba(0,0,0,1); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Area principale dell'App -->
+    <div id="app">
+        
+        <!-- COVER -->
+        <div id="page-cover" class="page active" style="background-image: url('./copertina protocollo 30.png');">
+            <div class="overlay"></div>
+            <div class="page-content">
+                <div class="buttons-container">
+                    <button class="btn primary" onclick="nextPage(1)">Inizia il protocollo</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 1 -->
+        <div id="page-1" class="page" style="background-image: url('./nr 1.png');">
+            <div class="overlay"></div>
+            <div class="page-content">
+                <p>Il tuo regalo ha superato la fase di selezione estetica.<br><br>Potrebbe contenere:</p>
+                <ul>
+                    <li>tessuti pregiati</li>
+                    <li>luci soffuse</li>
+                    <li>profumo di carta di credito bruciata</li>
+                </ul>
+                <div class="buttons-container">
+                    <button class="btn" onclick="showPopup('Stai sopravvalutando il budget della sorella.')">Una borsa firmata?</button>
+                    <button class="btn primary" onclick="nextPage(2)">Continua l'indagine</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 2 -->
+        <div id="page-2" class="page" style="background-image: url('./nr 2.png');">
+            <div class="overlay"></div>
+            <div class="page-content">
+                <p>Indizio:<br>relax.<br>silenzio.<br>pelle luminosa.<br><br>Finalmente qualcuno ha pensato alla tua salute mentale.</p>
+                <div class="buttons-container">
+                    <button class="btn" onclick="showPopup('Il livello di comfort previsto risulta eccessivo.')">Weekend benessere?</button>
+                    <button class="btn primary" onclick="nextPage(3)">Voglio altri indizi</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 3 -->
+        <div id="page-3" class="page" style="background-image: url('./nr 3.png');">
+            <div class="overlay"></div>
+            <div class="page-content">
+                <p>Potrebbe essere una serata con vestito bello,<br>foto belle<br>e gente che finge di non guardare.</p>
+                <div class="buttons-container">
+                    <button class="btn" onclick="showPopup('Troppo prevedibile.')">Questa è sicuramente la risposta</button>
+                    <button class="btn primary" onclick="nextPage(4)">Continua</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 4 -->
+        <div id="page-4" class="page" style="background-image: url('./nr 4.png');">
+            <div class="overlay"></div>
+            <div class="page-content">
+                <p>Essendo tu una persona adulta,<br>lavoratrice<br>e responsabile,<br>il regalo potrebbe essere qualcosa di utile.</p>
+                <div class="buttons-container">
+                    <button class="btn" onclick="showPopup('I 30 anni non si celebrano con Excel.')">Un iPad?</button>
+                    <button class="btn primary" onclick="nextPage(5)">Non può essere così semplice</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 5 -->
+        <div id="page-5" class="page" style="background-image: url('./nr 5.png');">
+            <div class="overlay"></div>
+            <div class="page-content">
+                <p>Dettagli preliminari:</p>
+                <ul>
+                    <li>sveglia all'alba</li>
+                    <li>scarpe comode</li>
+                    <li>spirito di adattamento</li>
+                    <li>contatto con la natura</li>
+                    <li>possibile assenza di phon</li>
+                </ul>
+                <div class="buttons-container">
+                    <button class="btn" onclick="showPopup('Questa risposta non è compatibile con il profilo di Alessandra.')">Nessun problema</button>
+                    <button class="btn primary" onclick="nextPage(6)">Mi sto preoccupando</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 6 -->
+        <div id="page-6" class="page" style="background-image: url('./nr 6.png');">
+            <div class="overlay"></div>
+            <div class="page-content">
+                <p>Il comitato organizzativo comunica che il concetto di hotel potrebbe essere reinterpretato.<br><br>Il materasso potrebbe essere orizzontale.<br>Il soffitto potrebbe essere il cielo.</p>
+                <div class="buttons-container">
+                    <button class="btn" onclick="showPopup('Risposta statisticamente impossibile.')">Sembra fantastico</button>
+                    <button class="btn primary" onclick="nextPage(7)">Giulia, che cosa hai fatto?</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 7 -->
+        <div id="page-7" class="page" style="background-image: url('./nr 7.png');">
+            <div class="overlay"></div>
+            <div class="page-content">
+                <p>Congratulazioni.<br><br>Per i tuoi 30 anni partirai per un'esperienza essenziale, spirituale e a contatto con la natura.<br><br>Un viaggio tra sorelle.</p>
+                <div class="buttons-container">
+                    <button class="btn" onclick="showPopup('Richiesta respinta.<br>Non è più possibile tirarsi indietro.')">Rinuncio</button>
+                    <button class="btn primary" onclick="nextPage(8)">Visualizza il programma</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 8 (FINALE) -->
+        <div id="page-8" class="page" style="background-image: url('./nr 8.png');">
+            <!-- Nessun overlay qui -->
+            <div class="page-content">
+                <div class="buttons-container">
+                    <button class="btn primary" onclick="showFinalPopup()" style="background: rgba(0,0,0,0.7); box-shadow: 0 0 20px rgba(0,0,0,0.5);">Scopri la destinazione</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale / Popup -->
+    <div id="modal-overlay" aria-hidden="true">
+        <div class="modal-box">
+            <div class="modal-text" id="modal-text-content"></div>
+            <button class="modal-btn" onclick="closePopup()">Chiudi</button>
+        </div>
+    </div>
+
+    <!-- ========================
+         JAVASCRIPT INTEGRATO
+         ======================== -->
+    <script>
+        /**
+         * Naviga verso la pagina successiva
+         * @param {number} targetPageIndex - L'indice della pagina da mostrare
+         */
+        function nextPage(targetPageIndex) {
+            // Trova la pagina attualmente attiva e nascondila
+            const activePage = document.querySelector('.page.active');
+            if (activePage) {
+                activePage.classList.remove('active');
+            }
+            
+            // Trova la nuova pagina e mostrala con transizione fluida
+            const targetPage = document.getElementById('page-' + targetPageIndex);
+            if (targetPage) {
+                targetPage.classList.add('active');
+            }
+        }
+
+        /**
+         * Mostra un popup elegante (modal) al centro dello schermo
+         * @param {string} message - Il messaggio di errore o finale
+         */
+        function showPopup(message) {
+            const modalOverlay = document.getElementById('modal-overlay');
+            const modalText = document.getElementById('modal-text-content');
+            
+            // Inserisce il testo HTML (utile per i tag <br>)
+            modalText.innerHTML = message;
+            
+            // Mostra il modale e attiva l'animazione
+            modalOverlay.classList.add('active');
+            modalOverlay.setAttribute('aria-hidden', 'false');
+        }
+
+        /**
+         * Chiude il popup ripristinando lo stato invisibile
+         */
+        function closePopup() {
+            const modalOverlay = document.getElementById('modal-overlay');
+            modalOverlay.classList.remove('active');
+            modalOverlay.setAttribute('aria-hidden', 'true');
+        }
+
+        /**
+         * Mostra il popup finale con il download del PDF del viaggio
+         */
+        function showFinalPopup() {
+            const modalOverlay = document.getElementById('modal-overlay');
+            const modalText = document.getElementById('modal-text-content');
+            
+            // Inserisce il testo HTML e il tasto per il vero biglietto
+            modalText.innerHTML = "Il vero regalo non ti farà dormire per terra.<br><br>Il comitato organizzativo ti augura buon compleanno!<br><br>Preparati per un weekend a sorpresa in Europa con Waynabox.<br><br><a href='./voucher%20regalo%20ale.pdf' target='_blank' style='display:inline-block; margin-top:2rem; color:#111; background-color:var(--accent); text-decoration:none; padding:1rem 2rem; border-radius:0; text-transform:uppercase; font-weight:bold; letter-spacing:0.1rem; width:100%; transition: background 0.3s; box-sizing: border-box;'>APRI IL VERO BIGLIETTO</a>";
+            
+            // Mostra il modale e attiva l'animazione
+            modalOverlay.classList.add('active');
+            modalOverlay.setAttribute('aria-hidden', 'false');
+        }
+    </script>
+</body>
+</html>
